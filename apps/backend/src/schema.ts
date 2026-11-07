@@ -1,7 +1,7 @@
 import { pgTable, text, bigint, timestamp } from 'drizzle-orm/pg-core';
 
 export const usersTable = pgTable('users', {
-  id: bigint({ mode: 'bigint' }).primaryKey(),
+  id: text('id').primaryKey(),
   first_name: text('first_name').notNull(),
   last_name: text('last_name').notNull(),
   email: text('email').notNull(),
