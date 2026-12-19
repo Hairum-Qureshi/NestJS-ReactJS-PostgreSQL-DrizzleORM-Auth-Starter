@@ -12,3 +12,6 @@ dist/
 
 # Turborepo cache
 .turbo/
+
+# VS Code workspace settings
+.vscode/
