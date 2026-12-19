@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, Logger } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
+  const logger = new Logger();
 
   app.useGlobalPipes(new ValidationPipe());
 
@@ -26,6 +27,6 @@ async function bootstrap() {
 
   await app.listen(PORT);
 
-  console.log(`Nest.js Server successfully started on port ${PORT}!`);
+  logger.log(`Nest.js Server successfully started on port ${PORT}!`);
 }
 bootstrap();
