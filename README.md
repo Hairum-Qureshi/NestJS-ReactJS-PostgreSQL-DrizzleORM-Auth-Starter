@@ -369,31 +369,106 @@ For changes that should be tracked as migrations, use the `db:generate` followed
 
 ## Development
 
-Run all development servers concurrently:
+Start the entire development environment by running the following command from the **repository root**:
 
 ```bash
 npm run dev
 ```
 
-This uses Turbo to:
+This uses Turborepo to orchestrate all development tasks concurrently:
 
-* Start the NestJS backend
-* Start the Vite frontend
-* Stream logs with app prefixes
+* Build shared workspace dependencies before starting the consuming applications
+* Start the NestJS backend in watch mode
+* Start the Vite frontend with Hot Module Replacement (HMR)
+* Start the TypeScript compiler in watch mode for `@repo/shared-types`
+* Automatically recompile shared package source files when changes are detected
+* Stream terminal output with workspace-specific prefixes
+
+There is **no need to open separate terminals** for the frontend, backend, or shared package, or manually rebuild shared TypeScript files during development.
+
+### Automatic Shared Package Recompilation
+
+The `@repo/shared-types` package runs the TypeScript compiler in watch mode alongside the frontend and backend.
+
+Whenever a source file is added, modified, or removed within `packages/shared-types/src/`, TypeScript detects the change and recompiles the package into its `dist/` directory as needed.
+
+This is particularly useful when working with:
+
+* Shared TypeScript types and interfaces
+* Enums and constants
+* Validation schemas
+* Shared utility functions
+
+New shared exports should still be re-exported from `packages/shared-types/src/index.ts` when appropriate.
+
+The compiled output is automatically regenerated, so there is no need to manually run `npm run build` after modifying the shared package.
+
+Generated build artifacts, including `dist/` directories and `*.tsbuildinfo` files, are excluded from version control through the root `.gitignore`.
+
+### Expected Terminal Output
+
+When running `npm run dev` from the repository root, you should see output similar to the following:
+
+```text
+• Packages in scope: @repo/shared-types, backend, frontend
+• Running dev in 3 packages
+• Remote caching disabled
+
+@repo/shared-types:build: cache hit, replaying logs
+@repo/shared-types:dev: tsc --watch --preserveWatchOutput
+backend:dev: nest start --watch
+frontend:dev: vite
+
+@repo/shared-types:dev: Starting compilation in watch mode...
+@repo/shared-types:dev: Found 0 errors. Watching for file changes.
+
+frontend:dev: VITE ready
+frontend:dev: Local: http://localhost:5173/
+
+backend:dev: Starting compilation in watch mode...
+backend:dev: Found 0 errors. Watching for file changes.
+backend:dev: Nest application successfully started
+```
+
+When a shared package source file is modified, the TypeScript watcher will produce output similar to:
+
+```text
+@repo/shared-types:dev: File change detected. Starting incremental compilation...
+@repo/shared-types:dev: Found 0 errors. Watching for file changes.
+```
+
+Each workspace's terminal output is prefixed with its package name and task, making it easier to identify which part of the monorepo is producing logs or reporting errors.
 
 ### Default Ports
 
-* Backend: `http://localhost:3000`
-* Frontend: `http://localhost:5173`
+| Application | URL |
+|---|---|
+| Backend (NestJS) | `http://localhost:3000` |
+| Frontend (Vite) | `http://localhost:5173` |
 
-Make sure the frontend URL matches the URL configured in:
+Make sure the frontend URL matches the URL configured in the backend environment file:
 
 ```env
 FRONTEND_URL=http://localhost:5173
 ```
 
-and the Google OAuth client's authorized JavaScript origins.
+It must also match the Google OAuth client's authorized JavaScript origins.
 
+If port `5173` is already occupied, Vite may automatically select another available port. Ensure that the backend and Google OAuth configurations match the actual frontend origin.
+
+### Stopping the Development Environment
+
+Press `Ctrl+C` in the terminal running Turborepo to stop all development processes.
+
+### Production Builds
+
+To generate production build artifacts for the monorepo, run the following command from the repository root:
+
+```bash
+npm run build
+```
+
+Turborepo manages the build order, ensuring that declared shared workspace dependencies are compiled before the applications that consume them.
 ---
 
 ## Authentication Flow
