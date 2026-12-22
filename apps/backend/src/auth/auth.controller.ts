@@ -20,7 +20,6 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('google/sign-in')
-  @UsePipes(new ValidationPipe())
   async googleAuth(
     @BearerToken() accessToken: string,
     @Res({ passthrough: true }) res: express.Response,
