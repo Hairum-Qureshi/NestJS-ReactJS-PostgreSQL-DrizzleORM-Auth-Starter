@@ -29,27 +29,23 @@ export class AuthService {
   }
 
   async googleAuth(
-    accessToken: string,
+    googleIdToken: string,
   ): Promise<{ jwtToken: string; newAccount: boolean }> {
-    const response = await firstValueFrom(
-      this.httpService.get('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      }),
-    );
+    
+    const ticket = await this.googleOAuthClient
+      .verifyIdToken({
+        idToken: googleIdToken,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      })
+      .catch(() => {
+        throw new UnauthorizedException('Invalid Google ID token');
+      });
 
-    if (response.status !== 200) {
-      throw new UnauthorizedException('Invalid Google access token');
-    }
+    const googleUser = ticket.getPayload();
 
-    const googleUser = (await response.data) as {
-      email: string;
-      picture: string;
-      given_name: string;
-      family_name: string;
-    };
-
+    if (!googleUser?.email || !googleUser.email_verified) 
+      throw new UnauthorizedException('Invalid Google credentials');
+    
     const { email, picture, given_name, family_name } = googleUser;
 
     let [user] = await this.db
