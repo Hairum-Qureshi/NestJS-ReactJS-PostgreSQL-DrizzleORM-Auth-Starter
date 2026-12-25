@@ -21,11 +21,11 @@ export class AuthController {
 
   @Post('google/sign-in')
   async googleAuth(
-    @BearerToken() accessToken: string,
+    @BearerToken() googleIdToken: string,
     @Res({ passthrough: true }) res: express.Response,
   ): Promise<{ jwtToken: string; newAccount: boolean }> {
     const { jwtToken, newAccount } =
-      await this.authService.googleAuth(accessToken);
+      await this.authService.googleAuth(googleIdToken);
 
     res.cookie('auth-session', jwtToken, {
       httpOnly: true,
